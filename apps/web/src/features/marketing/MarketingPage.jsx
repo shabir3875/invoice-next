@@ -49,7 +49,7 @@ function Hero() {
   const [isMuted, setIsMuted] = useState(true);
   const [volume, setVolume] = useState(1);
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(281.28);
+  const [duration, setDuration] = useState(266.37);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hasStartedPlayback, setHasStartedPlayback] = useState(false);
   const [hasVideoError, setHasVideoError] = useState(false);
@@ -308,7 +308,7 @@ function Hero() {
     }
   };
 
-  const safeDuration = duration > 0 ? duration : 281.28;
+  const safeDuration = duration > 0 ? duration : 266.37;
   const clampedTime = Math.min(currentTime, safeDuration);
   const progressPct = Math.min(100, Math.max(0, (clampedTime / safeDuration) * 100));
 
@@ -396,9 +396,9 @@ function Hero() {
                     }
                   }}
                 >
-                  <source src="/videos/hero-demo-mobile.mp4" type="video/mp4" media="(max-width: 767px)" />
-                  <source src="/videos/hero-demo.webm" type="video/webm" />
-                  <source src="/videos/hero-demo.mp4" type="video/mp4" onError={handleVideoError} />
+                  <source src="/videos/hero-demo-mobile.mp4?v=3" type="video/mp4" media="(max-width: 767px)" />
+                  <source src="/videos/hero-demo.webm?v=3" type="video/webm" />
+                  <source src="/videos/hero-demo.mp4?v=3" type="video/mp4" onError={handleVideoError} />
                 </video>
 
                 {isMuted && (
