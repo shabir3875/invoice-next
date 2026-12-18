@@ -15,17 +15,21 @@
   align-items: center;
 }
 
-/* Background image layer */
+/* Background media layer (fallback image + HTML5 video + gradient scrim) */
 .home-hero-bg-layer {
   position: absolute;
   inset: 0;
   z-index: 1;
   width: 100%;
   height: 100%;
+  overflow: hidden;
   pointer-events: none;
 }
 
 .home-hero-bg-img {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   width: 100%;
   height: 100%;
   display: block;
@@ -33,18 +37,52 @@
   object-position: center bottom;
 }
 
-/* Atmospheric gradient scrim for maximum text contrast */
+.home-hero-bg-video {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  pointer-events: none;
+}
+
+.home-hero-bg-video.is-visible {
+  opacity: 1;
+}
+
+.home-hero-bg-video::-webkit-media-controls,
+.home-hero-bg-video::-webkit-media-controls-enclosure,
+.home-hero-bg-video::-webkit-media-controls-panel,
+.home-hero-bg-video::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none;
+}
+
+/* Dark atmospheric gradient scrim between background media and foreground copy */
 .home-hero-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(6, 18, 14, 0.94) 0%,
-    rgba(6, 18, 14, 0.78) 28%,
-    rgba(6, 18, 14, 0.35) 54%,
-    rgba(6, 18, 14, 0.08) 75%,
-    rgba(6, 18, 14, 0.45) 100%
-  );
+  z-index: 2;
+  background:
+    radial-gradient(
+      ellipse 72% 60% at 50% 34%,
+      rgba(5, 16, 13, 0.44) 0%,
+      rgba(5, 16, 13, 0.24) 56%,
+      rgba(5, 16, 13, 0) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(6, 18, 14, 0.88) 0%,
+      rgba(6, 18, 14, 0.68) 30%,
+      rgba(6, 18, 14, 0.54) 56%,
+      rgba(6, 18, 14, 0.46) 78%,
+      rgba(6, 18, 14, 0.64) 100%
+    );
   pointer-events: none;
 }
 
@@ -162,12 +200,56 @@
   transform: translateX(4px);
 }
 
+/* Accessible background video pause / play control */
+.home-hero-video-control {
+  position: absolute;
+  right: clamp(16px, 2.4vw, 28px);
+  bottom: clamp(14px, 2vw, 22px);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(6, 20, 16, 0.72);
+  border: 1px solid rgba(52, 211, 153, 0.36);
+  color: #ecfdf5;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.home-hero-video-control:hover {
+  background: rgba(6, 78, 59, 0.88);
+  border-color: rgba(110, 231, 183, 0.65);
+  color: #ffffff;
+}
+
+.home-hero-video-control svg {
+  color: #34d399;
+  flex-shrink: 0;
+}
+
 @media (max-width: 768px) {
   .home-hero-banner {
     min-height: 560px;
   }
   .home-hero-overlay {
-    padding: 40px 16px 32px;
+    padding: 40px 16px 56px;
+  }
+  .home-hero-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(6, 18, 14, 0.9) 0%,
+      rgba(6, 18, 14, 0.76) 38%,
+      rgba(6, 18, 14, 0.64) 68%,
+      rgba(6, 18, 14, 0.72) 100%
+    );
   }
   .home-hero-title {
     font-size: 34px;
@@ -179,6 +261,13 @@
   .home-hero-primary-btn {
     width: 100%;
     min-height: 48px;
+  }
+  .home-hero-video-control {
+    right: 14px;
+    bottom: 12px;
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: 11px;
   }
 }
 

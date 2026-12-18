@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import {
   ArrowLeft, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
   BarChart3, Boxes, CreditCard, Facebook, FileCheck2, FileSpreadsheet, FileText, Instagram,
-  Linkedin, Mail, Plus, ReceiptText, RefreshCw, Send, ShieldCheck, SlidersHorizontal,
+  Linkedin, Mail, Pause, Play, Plus, ReceiptText, RefreshCw, Send, ShieldCheck, SlidersHorizontal,
   Smartphone, Twitter, WalletCards, Zap,
 } from 'lucide-react';
 import Seo from '@/components/Seo';
@@ -25,9 +25,154 @@ function PrimaryLink({href=APP_ROUTES.signup,children,className=''}){return <a h
 const Header = MarketingHeader;
 
 function Hero() {
+  const sectionRef = useRef(null);
+  const videoRef = useRef(null);
+  const userPausedRef = useRef(false);
+  const userForcedPlayRef = useRef(false);
+  const inViewportRef = useRef(true);
+  const reducedMotionRef = useRef(false);
+  const constrainNetworkRef = useRef(false);
+  const hasErrorRef = useRef(false);
+
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [hasStartedPlayback, setHasStartedPlayback] = useState(false);
+  const [hasVideoError, setHasVideoError] = useState(false);
+
+  const handleVideoError = useCallback(() => {
+    if (hasErrorRef.current) return;
+    hasErrorRef.current = true;
+    setIsPlaying(false);
+    setHasStartedPlayback(false);
+    setHasVideoError(true);
+  }, []);
+
+  const syncPlayback = useCallback(() => {
+    const video = videoRef.current;
+    if (!video || hasErrorRef.current) return;
+
+    const shouldPlay =
+      !userPausedRef.current &&
+      inViewportRef.current &&
+      (typeof document === 'undefined' || !document.hidden) &&
+      (!reducedMotionRef.current || userForcedPlayRef.current) &&
+      (!constrainNetworkRef.current || userForcedPlayRef.current);
+
+    if (shouldPlay) {
+      video.defaultMuted = true;
+      video.muted = true;
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(err => {
+          setIsPlaying(false);
+          if (err && (err.name === 'NotSupportedError' || video.error)) {
+            handleVideoError();
+          }
+        });
+      }
+    } else if (!video.paused) {
+      video.pause();
+    }
+  }, [handleVideoError]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+
+    const video = videoRef.current;
+    if (video) {
+      video.defaultMuted = true;
+      video.muted = true;
+      video.setAttribute('webkit-playsinline', 'true');
+      video.setAttribute('disableremoteplayback', '');
+    }
+
+    const motionQuery = window.matchMedia
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+    reducedMotionRef.current = Boolean(motionQuery && motionQuery.matches);
+
+    const connection =
+      navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    constrainNetworkRef.current = Boolean(
+      connection &&
+        (connection.saveData || /^(slow-)?2g$/i.test(connection.effectiveType || ''))
+    );
+
+    const handleMotionChange = event => {
+      reducedMotionRef.current = Boolean(event.matches);
+      if (event.matches) {
+        userForcedPlayRef.current = false;
+      }
+      syncPlayback();
+    };
+
+    if (motionQuery) {
+      if (typeof motionQuery.addEventListener === 'function') {
+        motionQuery.addEventListener('change', handleMotionChange);
+      } else if (typeof motionQuery.addListener === 'function') {
+        motionQuery.addListener(handleMotionChange);
+      }
+    }
+
+    const handleVisibilityChange = () => {
+      syncPlayback();
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    let observer = null;
+    if ('IntersectionObserver' in window && sectionRef.current) {
+      observer = new IntersectionObserver(
+        entries => {
+          const entry = entries[0];
+          if (!entry) return;
+          inViewportRef.current = entry.isIntersecting;
+          syncPlayback();
+        },
+        { threshold: 0.05 }
+      );
+      observer.observe(sectionRef.current);
+    }
+
+    // Defer video startup until after initial paint so heading, description, and CTA render first
+    const rafId = window.requestAnimationFrame(() => {
+      syncPlayback();
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (observer) observer.disconnect();
+      if (motionQuery) {
+        if (typeof motionQuery.removeEventListener === 'function') {
+          motionQuery.removeEventListener('change', handleMotionChange);
+        } else if (typeof motionQuery.removeListener === 'function') {
+          motionQuery.removeListener(handleMotionChange);
+        }
+      }
+    };
+  }, [syncPlayback]);
+
+  const handleTogglePlayback = () => {
+    const video = videoRef.current;
+    if (!video || hasErrorRef.current) return;
+
+    if (!video.paused) {
+      userPausedRef.current = true;
+      setIsPlaying(false);
+      video.pause();
+    } else {
+      userPausedRef.current = false;
+      userForcedPlayRef.current = true;
+      syncPlayback();
+    }
+  };
+
   return (
-    <section className="home-hero-banner" aria-label="Professional Invoicing and Operations Platform">
-      {/* Background Image Layer */}
+    <section
+      ref={sectionRef}
+      className="home-hero-banner"
+      aria-label="Professional Invoicing and Operations Platform"
+    >
+      {/* Background Media Layer (Fallback Image + HTML5 Video + Dark Gradient Scrim) */}
       <div className="home-hero-bg-layer">
         <img
           src="/images/hero/hero-banner.jpg"
@@ -38,6 +183,34 @@ function Hero() {
           decoding="async"
           className="home-hero-bg-img"
         />
+        {!hasVideoError && (
+          <video
+            ref={videoRef}
+            className={`home-hero-bg-video ${hasStartedPlayback ? 'is-visible' : ''}`}
+            poster="/images/hero/hero-banner.jpg"
+            muted
+            loop
+            playsInline
+            preload="none"
+            disablePictureInPicture
+            aria-hidden="true"
+            tabIndex={-1}
+            onPlaying={() => {
+              setHasStartedPlayback(true);
+              setIsPlaying(true);
+            }}
+            onPause={() => setIsPlaying(false)}
+            onError={event => {
+              if (event.target === event.currentTarget && event.currentTarget.error) {
+                handleVideoError();
+              }
+            }}
+          >
+            <source src="/videos/hero-demo-mobile.mp4" type="video/mp4" media="(max-width: 767px)" />
+            <source src="/videos/hero-demo.webm" type="video/webm" />
+            <source src="/videos/hero-demo.mp4" type="video/mp4" onError={handleVideoError} />
+          </video>
+        )}
         <div className="home-hero-scrim" aria-hidden="true" />
       </div>
 
@@ -66,6 +239,23 @@ function Hero() {
           </div>
         </div>
       </div>
+
+      {!hasVideoError && (
+        <button
+          type="button"
+          onClick={handleTogglePlayback}
+          className="home-hero-video-control"
+          aria-label={isPlaying ? 'Pause background video' : 'Play background video'}
+          aria-pressed={!isPlaying}
+        >
+          {isPlaying ? (
+            <Pause size={13} strokeWidth={2.5} aria-hidden="true" />
+          ) : (
+            <Play size={13} strokeWidth={2.5} aria-hidden="true" />
+          )}
+          <span>{isPlaying ? 'Pause' : 'Play'}</span>
+        </button>
+      )}
     </section>
   );
 }
