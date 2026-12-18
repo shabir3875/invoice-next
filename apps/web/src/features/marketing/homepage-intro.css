@@ -1,99 +1,30 @@
 /* ==========================================================================
-   Full-Bleed Panoramic Hero with Professional Overlay Copy
+   Stacked SaaS Hero — Clean Copy Above Interactive Product Walkthrough Video
    ========================================================================== */
 .home-hero-banner {
   position: relative;
   width: 100%;
   overflow: hidden;
   isolation: isolate;
-  background: #0d1a16;
+  background:
+    radial-gradient(ellipse 75% 42% at 50% 0%, rgba(16, 185, 129, 0.22) 0%, rgba(4, 120, 87, 0.08) 55%, transparent 100%),
+    radial-gradient(ellipse 65% 45% at 50% 72%, rgba(16, 185, 129, 0.14) 0%, transparent 72%),
+    linear-gradient(180deg, #061813 0%, #09211a 48%, #051410 100%);
   border-bottom: 1px solid #1a382e;
-  min-height: clamp(620px, 86vh, 960px);
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   align-items: center;
 }
 
-/* Background media layer (fallback image + HTML5 video + gradient scrim) */
-.home-hero-bg-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.home-hero-bg-img {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  object-position: center bottom;
-}
-
-.home-hero-bg-video {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  object-position: center;
-  opacity: 0;
-  transition: opacity 0.45s ease;
-  pointer-events: none;
-}
-
-.home-hero-bg-video.is-visible {
-  opacity: 1;
-}
-
-.home-hero-bg-video::-webkit-media-controls,
-.home-hero-bg-video::-webkit-media-controls-enclosure,
-.home-hero-bg-video::-webkit-media-controls-panel,
-.home-hero-bg-video::-webkit-media-controls-start-playback-button {
-  display: none !important;
-  -webkit-appearance: none;
-}
-
-/* Dark atmospheric gradient scrim between background media and foreground copy */
-.home-hero-scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background:
-    radial-gradient(
-      ellipse 72% 60% at 50% 34%,
-      rgba(5, 16, 13, 0.44) 0%,
-      rgba(5, 16, 13, 0.24) 56%,
-      rgba(5, 16, 13, 0) 100%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(6, 18, 14, 0.88) 0%,
-      rgba(6, 18, 14, 0.68) 30%,
-      rgba(6, 18, 14, 0.54) 56%,
-      rgba(6, 18, 14, 0.46) 78%,
-      rgba(6, 18, 14, 0.64) 100%
-    );
-  pointer-events: none;
-}
-
-/* Foreground content overlay */
+/* Upper Hero Copy Block — completely above the video so nothing obscures playback */
 .home-hero-overlay {
   position: relative;
   z-index: 2;
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
-  padding: clamp(52px, 6.5vw, 88px) 24px clamp(36px, 4vw, 60px);
+  padding: clamp(44px, 5vw, 72px) 24px clamp(28px, 3vw, 42px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -134,11 +65,11 @@
   margin: 20px 0 0;
   color: #ffffff;
   font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
-  font-size: clamp(38px, 4.4vw, 68px);
+  font-size: clamp(38px, 4.4vw, 66px);
   font-weight: 900;
   letter-spacing: -0.04em;
   line-height: 1.08;
-  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.7);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55);
 }
 
 .home-hero-title-accent {
@@ -157,11 +88,10 @@
   color: #e2e8f0;
   font-size: clamp(15px, 1.2vw, 18px);
   line-height: 1.68;
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.85);
 }
 
 .home-hero-cta {
-  margin-top: 28px;
+  margin-top: 26px;
   display: flex;
   justify-content: center;
 }
@@ -200,56 +130,293 @@
   transform: translateX(4px);
 }
 
-/* Accessible background video pause / play control */
-.home-hero-video-control {
+/* Lower Interactive Video Showcase Stage */
+.home-hero-stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 3vw, 32px) clamp(48px, 5.5vw, 76px);
+}
+
+.home-hero-player-card {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(52, 211, 153, 0.32);
+  background: #071914;
+  box-shadow:
+    0 30px 80px -12px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(16, 185, 129, 0.12),
+    0 0 44px rgba(16, 185, 129, 0.16);
+}
+
+.home-hero-player-card:fullscreen,
+.home-hero-player-card:-webkit-full-screen {
+  border-radius: 0;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100vw;
+  height: 100vh;
+  background: #030d0a;
+}
+
+.home-hero-player-card:fullscreen .home-hero-video-viewport,
+.home-hero-player-card:-webkit-full-screen .home-hero-video-viewport {
+  flex: 1 1 auto;
+  aspect-ratio: auto;
+  min-height: 0;
+}
+
+.home-hero-video-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2190 / 1080;
+  background: #0b1814;
+  overflow: hidden;
+}
+
+.home-hero-bg-img {
   position: absolute;
-  right: clamp(16px, 2.4vw, 28px);
-  bottom: clamp(14px, 2vw, 22px);
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+.home-hero-bg-video {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  object-position: center;
+  background: #0b1814;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  cursor: pointer;
+}
+
+.home-hero-bg-video.is-visible {
+  opacity: 1;
+}
+
+.home-hero-bg-video::-webkit-media-controls,
+.home-hero-bg-video::-webkit-media-controls-enclosure,
+.home-hero-bg-video::-webkit-media-controls-panel,
+.home-hero-bg-video::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none;
+}
+
+/* Prominent one-click Enable Sound badge while muted */
+.home-hero-unmute-pill {
+  position: absolute;
+  top: 14px;
+  right: 14px;
   z-index: 3;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
+  gap: 7px;
   min-height: 36px;
-  padding: 0 14px;
+  padding: 0 15px;
   border-radius: 999px;
-  background: rgba(6, 20, 16, 0.72);
-  border: 1px solid rgba(52, 211, 153, 0.36);
-  color: #ecfdf5;
-  font-size: 12px;
-  font-weight: 750;
-  letter-spacing: 0.02em;
+  background: rgba(6, 24, 19, 0.86);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 18px rgba(16, 185, 129, 0.28);
   backdrop-filter: blur(8px);
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
 }
 
-.home-hero-video-control:hover {
-  background: rgba(6, 78, 59, 0.88);
-  border-color: rgba(110, 231, 183, 0.65);
-  color: #ffffff;
+.home-hero-unmute-pill:hover {
+  background: #047857;
+  border-color: #6ee7b7;
+  transform: translateY(-1px);
 }
 
-.home-hero-video-control svg {
+.home-hero-unmute-pill svg {
   color: #34d399;
   flex-shrink: 0;
 }
 
+.home-hero-unmute-pill:hover svg {
+  color: #ffffff;
+}
+
+/* Interactive Control Bar (Play/Pause, -10s Backward, +10s Forward, Seek Bar, Sound & Volume, Fullscreen) */
+.home-hero-player-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 16px;
+  background: linear-gradient(180deg, #082019 0%, #051410 100%);
+  border-top: 1px solid rgba(52, 211, 153, 0.22);
+}
+
+.home-hero-controls-left,
+.home-hero-controls-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.home-hero-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(52, 211, 153, 0.26);
+  background: rgba(16, 185, 129, 0.1);
+  color: #ecfdf5;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.home-hero-ctrl-btn:hover {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: rgba(110, 231, 183, 0.55);
+  color: #ffffff;
+}
+
+.home-hero-ctrl-btn.is-primary {
+  background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+  border-color: rgba(110, 231, 183, 0.45);
+  color: #ffffff;
+}
+
+.home-hero-ctrl-btn.is-primary:hover {
+  background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+}
+
+.home-hero-ctrl-btn.is-icon-only {
+  width: 34px;
+  padding: 0;
+}
+
+.home-hero-ctrl-btn svg {
+  flex-shrink: 0;
+}
+
+.home-hero-timeline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.home-hero-seek-slider,
+.home-hero-volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+
+.home-hero-seek-slider {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 80px;
+  background: linear-gradient(
+    90deg,
+    #10b981 0%,
+    #34d399 var(--seek-pct, 0%),
+    rgba(255, 255, 255, 0.18) var(--seek-pct, 0%),
+    rgba(255, 255, 255, 0.18) 100%
+  );
+}
+
+.home-hero-volume-slider {
+  width: 76px;
+  background: linear-gradient(
+    90deg,
+    #10b981 0%,
+    #34d399 var(--vol-pct, 100%),
+    rgba(255, 255, 255, 0.18) var(--vol-pct, 100%),
+    rgba(255, 255, 255, 0.18) 100%
+  );
+}
+
+.home-hero-seek-slider::-webkit-slider-thumb,
+.home-hero-volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #10b981;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease;
+}
+
+.home-hero-seek-slider::-webkit-slider-thumb:hover,
+.home-hero-volume-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+
+.home-hero-seek-slider::-moz-range-thumb,
+.home-hero-volume-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #10b981;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.home-hero-time-display {
+  flex-shrink: 0;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  .home-hero-player-controls {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .home-hero-timeline {
+    order: -1;
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .home-hero-volume-slider {
+    width: 64px;
+  }
+}
+
 @media (max-width: 768px) {
-  .home-hero-banner {
-    min-height: 560px;
-  }
   .home-hero-overlay {
-    padding: 40px 16px 56px;
-  }
-  .home-hero-scrim {
-    background: linear-gradient(
-      180deg,
-      rgba(6, 18, 14, 0.9) 0%,
-      rgba(6, 18, 14, 0.76) 38%,
-      rgba(6, 18, 14, 0.64) 68%,
-      rgba(6, 18, 14, 0.72) 100%
-    );
+    padding: 36px 16px 24px;
   }
   .home-hero-title {
     font-size: 34px;
@@ -262,12 +429,30 @@
     width: 100%;
     min-height: 48px;
   }
-  .home-hero-video-control {
-    right: 14px;
-    bottom: 12px;
+  .home-hero-stage {
+    padding: 0 12px 36px;
+  }
+  .home-hero-player-card {
+    border-radius: 14px;
+  }
+  .home-hero-unmute-pill {
+    top: 10px;
+    right: 10px;
     min-height: 32px;
     padding: 0 12px;
-    font-size: 11px;
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 520px) {
+  .home-hero-volume-slider,
+  .home-hero-ctrl-sound-label {
+    display: none;
+  }
+  .home-hero-ctrl-btn {
+    padding: 0 10px;
+    min-height: 32px;
+    font-size: 11.5px;
   }
 }
 

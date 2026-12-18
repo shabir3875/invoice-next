@@ -3,8 +3,9 @@ import { Helmet } from 'react-helmet';
 import {
   ArrowLeft, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
   BarChart3, Boxes, CreditCard, Facebook, FileCheck2, FileSpreadsheet, FileText, Instagram,
-  Linkedin, Mail, Pause, Play, Plus, ReceiptText, RefreshCw, Send, ShieldCheck, SlidersHorizontal,
-  Smartphone, Twitter, WalletCards, Zap,
+  Linkedin, Mail, Maximize2, Minimize2, Pause, Play, Plus, ReceiptText, RefreshCw,
+  RotateCcw, RotateCw, Send, ShieldCheck, SlidersHorizontal,
+  Smartphone, Twitter, Volume2, VolumeX, WalletCards, Zap,
 } from 'lucide-react';
 import Seo from '@/components/Seo';
 import Reveal from '@/components/Reveal';
@@ -24,17 +25,32 @@ function PrimaryLink({href=APP_ROUTES.signup,children,className=''}){return <a h
 
 const Header = MarketingHeader;
 
+function formatVideoTime(totalSeconds) {
+  if (!Number.isFinite(totalSeconds) || totalSeconds < 0) return '0:00';
+  const rounded = Math.floor(totalSeconds);
+  const mins = Math.floor(rounded / 60);
+  const secs = rounded % 60;
+  return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+}
+
 function Hero() {
   const sectionRef = useRef(null);
+  const playerCardRef = useRef(null);
   const videoRef = useRef(null);
   const userPausedRef = useRef(false);
   const userForcedPlayRef = useRef(false);
+  const userMutedRef = useRef(true);
   const inViewportRef = useRef(true);
   const reducedMotionRef = useRef(false);
   const constrainNetworkRef = useRef(false);
   const hasErrorRef = useRef(false);
 
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
+  const [volume, setVolume] = useState(1);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(281.28);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [hasStartedPlayback, setHasStartedPlayback] = useState(false);
   const [hasVideoError, setHasVideoError] = useState(false);
 
@@ -58,11 +74,20 @@ function Hero() {
       (!constrainNetworkRef.current || userForcedPlayRef.current);
 
     if (shouldPlay) {
-      video.defaultMuted = true;
-      video.muted = true;
+      video.muted = userMutedRef.current;
       const playPromise = video.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(err => {
+          if (err && err.name === 'NotAllowedError' && !userMutedRef.current) {
+            userMutedRef.current = true;
+            video.muted = true;
+            setIsMuted(true);
+            const retry = video.play();
+            if (retry && typeof retry.catch === 'function') {
+              retry.catch(() => setIsPlaying(false));
+            }
+            return;
+          }
           setIsPlaying(false);
           if (err && (err.name === 'NotSupportedError' || video.error)) {
             handleVideoError();
@@ -80,9 +105,8 @@ function Hero() {
     const video = videoRef.current;
     if (video) {
       video.defaultMuted = true;
-      video.muted = true;
+      video.muted = userMutedRef.current;
       video.setAttribute('webkit-playsinline', 'true');
-      video.setAttribute('disableremoteplayback', '');
     }
 
     const motionQuery = window.matchMedia
@@ -118,6 +142,13 @@ function Hero() {
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
+    const handleFullscreenChange = () => {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      setIsFullscreen(Boolean(fsEl));
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+
     let observer = null;
     if ('IntersectionObserver' in window && sectionRef.current) {
       observer = new IntersectionObserver(
@@ -132,7 +163,6 @@ function Hero() {
       observer.observe(sectionRef.current);
     }
 
-    // Defer video startup until after initial paint so heading, description, and CTA render first
     const rafId = window.requestAnimationFrame(() => {
       syncPlayback();
     });
@@ -140,6 +170,8 @@ function Hero() {
     return () => {
       window.cancelAnimationFrame(rafId);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
       if (observer) observer.disconnect();
       if (motionQuery) {
         if (typeof motionQuery.removeEventListener === 'function') {
@@ -166,55 +198,127 @@ function Hero() {
     }
   };
 
+  const handleSkip = deltaSeconds => {
+    const video = videoRef.current;
+    if (!video || hasErrorRef.current) return;
+
+    const maxDur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : duration;
+    const nextTime = Math.max(0, Math.min(maxDur, (video.currentTime || 0) + deltaSeconds));
+    video.currentTime = nextTime;
+    setCurrentTime(nextTime);
+  };
+
+  const handleSeekChange = event => {
+    const video = videoRef.current;
+    const nextTime = Number(event.target.value);
+    if (!Number.isFinite(nextTime)) return;
+    setCurrentTime(nextTime);
+    if (video && !hasErrorRef.current) {
+      video.currentTime = nextTime;
+    }
+  };
+
+  const handleToggleMute = () => {
+    const video = videoRef.current;
+    if (!video || hasErrorRef.current) return;
+
+    const nextMuted = !isMuted;
+    userMutedRef.current = nextMuted;
+    video.muted = nextMuted;
+    if (!nextMuted && video.volume === 0) {
+      video.volume = 1;
+      setVolume(1);
+    }
+    setIsMuted(nextMuted);
+
+    if (!nextMuted && video.paused) {
+      userPausedRef.current = false;
+      userForcedPlayRef.current = true;
+      syncPlayback();
+    }
+  };
+
+  const handleEnableSound = () => {
+    const video = videoRef.current;
+    if (!video || hasErrorRef.current) return;
+
+    userMutedRef.current = false;
+    video.muted = false;
+    if (video.volume === 0) {
+      video.volume = 1;
+      setVolume(1);
+    }
+    setIsMuted(false);
+
+    if (video.paused) {
+      userPausedRef.current = false;
+      userForcedPlayRef.current = true;
+      syncPlayback();
+    }
+  };
+
+  const handleVolumeChange = event => {
+    const video = videoRef.current;
+    const nextVol = Math.max(0, Math.min(1, Number(event.target.value)));
+    if (!Number.isFinite(nextVol)) return;
+    setVolume(nextVol);
+
+    const nextMuted = nextVol === 0;
+    userMutedRef.current = nextMuted;
+    setIsMuted(nextMuted);
+
+    if (video && !hasErrorRef.current) {
+      video.volume = nextVol;
+      video.muted = nextMuted;
+    }
+  };
+
+  const handleToggleFullscreen = () => {
+    const container = playerCardRef.current;
+    const video = videoRef.current;
+    if (!container) return;
+
+    const activeFs = document.fullscreenElement || document.webkitFullscreenElement;
+    if (activeFs) {
+      if (document.exitFullscreen) document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      return;
+    }
+
+    if (container.requestFullscreen) {
+      container.requestFullscreen().catch(() => {});
+    } else if (container.webkitRequestFullscreen) {
+      container.webkitRequestFullscreen();
+    } else if (video && video.webkitEnterFullscreen) {
+      video.webkitEnterFullscreen();
+    }
+  };
+
+  const handlePlayerKeyDown = event => {
+    if (event.target && event.target.tagName === 'INPUT') return;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      handleSkip(-10);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      handleSkip(10);
+    } else if (event.key === 'm' || event.key === 'M') {
+      event.preventDefault();
+      handleToggleMute();
+    }
+  };
+
+  const safeDuration = duration > 0 ? duration : 281.28;
+  const clampedTime = Math.min(currentTime, safeDuration);
+  const progressPct = Math.min(100, Math.max(0, (clampedTime / safeDuration) * 100));
+
   return (
     <section
       ref={sectionRef}
       className="home-hero-banner"
       aria-label="Professional Invoicing and Operations Platform"
     >
-      {/* Background Media Layer (Fallback Image + HTML5 Video + Dark Gradient Scrim) */}
-      <div className="home-hero-bg-layer">
-        <img
-          src="/images/hero/hero-banner.jpg"
-          alt="Invoice Next — Professional Invoicing and Operations Platform desk workspace with dual monitors showing dashboard, template studio, partners, invoices, and expenses"
-          width="1600"
-          height="669"
-          loading="eager"
-          decoding="async"
-          className="home-hero-bg-img"
-        />
-        {!hasVideoError && (
-          <video
-            ref={videoRef}
-            className={`home-hero-bg-video ${hasStartedPlayback ? 'is-visible' : ''}`}
-            poster="/images/hero/hero-banner.jpg"
-            muted
-            loop
-            playsInline
-            preload="none"
-            disablePictureInPicture
-            aria-hidden="true"
-            tabIndex={-1}
-            onPlaying={() => {
-              setHasStartedPlayback(true);
-              setIsPlaying(true);
-            }}
-            onPause={() => setIsPlaying(false)}
-            onError={event => {
-              if (event.target === event.currentTarget && event.currentTarget.error) {
-                handleVideoError();
-              }
-            }}
-          >
-            <source src="/videos/hero-demo-mobile.mp4" type="video/mp4" media="(max-width: 767px)" />
-            <source src="/videos/hero-demo.webm" type="video/webm" />
-            <source src="/videos/hero-demo.mp4" type="video/mp4" onError={handleVideoError} />
-          </video>
-        )}
-        <div className="home-hero-scrim" aria-hidden="true" />
-      </div>
-
-      {/* Foreground Content Overlay */}
+      {/* Hero Copy & CTA — positioned cleanly above the video showcase */}
       <div className="home-hero-overlay">
         <div className="home-hero-content">
           <span className="home-hero-eyebrow">
@@ -240,22 +344,189 @@ function Hero() {
         </div>
       </div>
 
-      {!hasVideoError && (
-        <button
-          type="button"
-          onClick={handleTogglePlayback}
-          className="home-hero-video-control"
-          aria-label={isPlaying ? 'Pause background video' : 'Play background video'}
-          aria-pressed={!isPlaying}
+      {/* Interactive Product Walkthrough Video Player (with Sound + Forward/Backward Controls) */}
+      <div className="home-hero-stage">
+        <div
+          ref={playerCardRef}
+          className="home-hero-player-card"
+          onKeyDown={handlePlayerKeyDown}
         >
-          {isPlaying ? (
-            <Pause size={13} strokeWidth={2.5} aria-hidden="true" />
-          ) : (
-            <Play size={13} strokeWidth={2.5} aria-hidden="true" />
+          <div className="home-hero-video-viewport">
+            <img
+              src="/images/hero/hero-banner.jpg"
+              alt="Invoice Next — Professional Invoicing and Operations Platform desk workspace with dual monitors showing dashboard, template studio, partners, invoices, and expenses"
+              width="1600"
+              height="669"
+              loading="eager"
+              decoding="async"
+              className="home-hero-bg-img"
+            />
+
+            {!hasVideoError && (
+              <>
+                <video
+                  ref={videoRef}
+                  className={`home-hero-bg-video ${hasStartedPlayback ? 'is-visible' : ''}`}
+                  poster="/images/hero/hero-banner.jpg"
+                  muted
+                  loop
+                  playsInline
+                  preload="none"
+                  onClick={handleTogglePlayback}
+                  aria-label="Invoice Next interactive product walkthrough video"
+                  onLoadedMetadata={event => {
+                    const dur = event.currentTarget.duration;
+                    if (Number.isFinite(dur) && dur > 0) setDuration(dur);
+                  }}
+                  onTimeUpdate={event => {
+                    setCurrentTime(event.currentTarget.currentTime || 0);
+                  }}
+                  onVolumeChange={event => {
+                    setIsMuted(event.currentTarget.muted || event.currentTarget.volume === 0);
+                    setVolume(event.currentTarget.volume);
+                  }}
+                  onPlaying={() => {
+                    setHasStartedPlayback(true);
+                    setIsPlaying(true);
+                  }}
+                  onPause={() => setIsPlaying(false)}
+                  onError={event => {
+                    if (event.target === event.currentTarget && event.currentTarget.error) {
+                      handleVideoError();
+                    }
+                  }}
+                >
+                  <source src="/videos/hero-demo-mobile.mp4" type="video/mp4" media="(max-width: 767px)" />
+                  <source src="/videos/hero-demo.webm" type="video/webm" />
+                  <source src="/videos/hero-demo.mp4" type="video/mp4" onError={handleVideoError} />
+                </video>
+
+                {isMuted && (
+                  <button
+                    type="button"
+                    onClick={handleEnableSound}
+                    className="home-hero-unmute-pill"
+                    aria-label="Turn sound on for product demo video"
+                  >
+                    <VolumeX size={15} strokeWidth={2.3} aria-hidden="true" />
+                    <span>Tap for Sound</span>
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+
+          {!hasVideoError && (
+            <div
+              className="home-hero-player-controls"
+              role="group"
+              aria-label="Product walkthrough video controls"
+            >
+              <div className="home-hero-controls-left">
+                <button
+                  type="button"
+                  onClick={handleTogglePlayback}
+                  className="home-hero-ctrl-btn is-primary"
+                  aria-label={isPlaying ? 'Pause demo video' : 'Play demo video'}
+                  aria-pressed={!isPlaying}
+                >
+                  {isPlaying ? (
+                    <Pause size={15} strokeWidth={2.5} aria-hidden="true" />
+                  ) : (
+                    <Play size={15} strokeWidth={2.5} aria-hidden="true" />
+                  )}
+                  <span className="home-hero-ctrl-text">{isPlaying ? 'Pause' : 'Play'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSkip(-10)}
+                  className="home-hero-ctrl-btn"
+                  aria-label="Rewind 10 seconds"
+                  title="Backward 10 seconds"
+                >
+                  <RotateCcw size={14} strokeWidth={2.4} aria-hidden="true" />
+                  <span>-10s</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSkip(10)}
+                  className="home-hero-ctrl-btn"
+                  aria-label="Forward 10 seconds"
+                  title="Forward 10 seconds"
+                >
+                  <RotateCw size={14} strokeWidth={2.4} aria-hidden="true" />
+                  <span>+10s</span>
+                </button>
+              </div>
+
+              <div className="home-hero-timeline">
+                <input
+                  type="range"
+                  min={0}
+                  max={safeDuration}
+                  step={0.1}
+                  value={clampedTime}
+                  onChange={handleSeekChange}
+                  className="home-hero-seek-slider"
+                  style={{ '--seek-pct': `${progressPct}%` }}
+                  aria-label="Seek demo video timeline"
+                />
+                <span className="home-hero-time-display" aria-live="off">
+                  {formatVideoTime(clampedTime)} / {formatVideoTime(safeDuration)}
+                </span>
+              </div>
+
+              <div className="home-hero-controls-right">
+                <button
+                  type="button"
+                  onClick={handleToggleMute}
+                  className="home-hero-ctrl-btn"
+                  aria-label={isMuted ? 'Unmute demo video' : 'Mute demo video'}
+                  aria-pressed={!isMuted}
+                  title={isMuted ? 'Unmute sound' : 'Mute sound'}
+                >
+                  {isMuted ? (
+                    <VolumeX size={15} strokeWidth={2.4} aria-hidden="true" />
+                  ) : (
+                    <Volume2 size={15} strokeWidth={2.4} aria-hidden="true" />
+                  )}
+                  <span className="home-hero-ctrl-sound-label">
+                    {isMuted ? 'Muted' : 'Sound'}
+                  </span>
+                </button>
+
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={isMuted ? 0 : volume}
+                  onChange={handleVolumeChange}
+                  className="home-hero-volume-slider"
+                  style={{ '--vol-pct': `${(isMuted ? 0 : volume) * 100}%` }}
+                  aria-label="Demo video volume"
+                />
+
+                <button
+                  type="button"
+                  onClick={handleToggleFullscreen}
+                  className="home-hero-ctrl-btn is-icon-only"
+                  aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen video'}
+                  title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                >
+                  {isFullscreen ? (
+                    <Minimize2 size={15} strokeWidth={2.3} aria-hidden="true" />
+                  ) : (
+                    <Maximize2 size={15} strokeWidth={2.3} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
           )}
-          <span>{isPlaying ? 'Pause' : 'Play'}</span>
-        </button>
-      )}
+        </div>
+      </div>
     </section>
   );
 }
