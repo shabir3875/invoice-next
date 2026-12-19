@@ -39,14 +39,15 @@ function Hero() {
   const videoRef = useRef(null);
   const userPausedRef = useRef(false);
   const userForcedPlayRef = useRef(false);
-  const userMutedRef = useRef(true);
+  const userMutedRef = useRef(false);
+  const autoMutedByBrowserRef = useRef(false);
   const inViewportRef = useRef(true);
   const reducedMotionRef = useRef(false);
   const constrainNetworkRef = useRef(false);
   const hasErrorRef = useRef(false);
 
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(true);
+  const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(1);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(266.37);
@@ -74,12 +75,16 @@ function Hero() {
       (!constrainNetworkRef.current || userForcedPlayRef.current);
 
     if (shouldPlay) {
-      video.muted = userMutedRef.current;
+      const wantMuted = userMutedRef.current || autoMutedByBrowserRef.current;
+      video.muted = wantMuted;
+      if (!wantMuted && video.volume === 0) {
+        video.volume = 1;
+      }
       const playPromise = video.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(err => {
-          if (err && err.name === 'NotAllowedError' && !userMutedRef.current) {
-            userMutedRef.current = true;
+          if (err && err.name === 'NotAllowedError' && !video.muted) {
+            autoMutedByBrowserRef.current = true;
             video.muted = true;
             setIsMuted(true);
             const retry = video.play();
@@ -104,10 +109,41 @@ function Hero() {
 
     const video = videoRef.current;
     if (video) {
-      video.defaultMuted = true;
+      video.defaultMuted = false;
       video.muted = userMutedRef.current;
+      video.volume = 1;
       video.setAttribute('webkit-playsinline', 'true');
     }
+
+    const tryAutoUnmuteOnGesture = event => {
+      if (!autoMutedByBrowserRef.current || userMutedRef.current || hasErrorRef.current) {
+        return;
+      }
+      const target = event.target;
+      if (
+        target &&
+        typeof target.closest === 'function' &&
+        target.closest('.home-hero-unmute-pill, .home-hero-controls-right')
+      ) {
+        return;
+      }
+      const v = videoRef.current;
+      if (!v) return;
+      autoMutedByBrowserRef.current = false;
+      v.muted = false;
+      if (v.volume === 0) {
+        v.volume = 1;
+        setVolume(1);
+      }
+      setIsMuted(false);
+      if (v.paused && !userPausedRef.current) {
+        v.play().catch(() => {});
+      }
+    };
+
+    window.addEventListener('click', tryAutoUnmuteOnGesture, true);
+    window.addEventListener('touchstart', tryAutoUnmuteOnGesture, { capture: true, passive: true });
+    window.addEventListener('keydown', tryAutoUnmuteOnGesture, true);
 
     const motionQuery = window.matchMedia
       ? window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -169,6 +205,9 @@ function Hero() {
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.removeEventListener('click', tryAutoUnmuteOnGesture, true);
+      window.removeEventListener('touchstart', tryAutoUnmuteOnGesture, true);
+      window.removeEventListener('keydown', tryAutoUnmuteOnGesture, true);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
@@ -223,6 +262,7 @@ function Hero() {
     if (!video || hasErrorRef.current) return;
 
     const nextMuted = !isMuted;
+    autoMutedByBrowserRef.current = false;
     userMutedRef.current = nextMuted;
     video.muted = nextMuted;
     if (!nextMuted && video.volume === 0) {
@@ -242,6 +282,7 @@ function Hero() {
     const video = videoRef.current;
     if (!video || hasErrorRef.current) return;
 
+    autoMutedByBrowserRef.current = false;
     userMutedRef.current = false;
     video.muted = false;
     if (video.volume === 0) {
@@ -257,6 +298,14 @@ function Hero() {
     }
   };
 
+  const handleVideoSurfaceClick = () => {
+    if (autoMutedByBrowserRef.current && isMuted) {
+      handleEnableSound();
+      return;
+    }
+    handleTogglePlayback();
+  };
+
   const handleVolumeChange = event => {
     const video = videoRef.current;
     const nextVol = Math.max(0, Math.min(1, Number(event.target.value)));
@@ -264,6 +313,7 @@ function Hero() {
     setVolume(nextVol);
 
     const nextMuted = nextVol === 0;
+    autoMutedByBrowserRef.current = false;
     userMutedRef.current = nextMuted;
     setIsMuted(nextMuted);
 
@@ -368,11 +418,11 @@ function Hero() {
                   ref={videoRef}
                   className={`home-hero-bg-video ${hasStartedPlayback ? 'is-visible' : ''}`}
                   poster="/images/hero/hero-banner.jpg"
-                  muted
+                  muted={isMuted}
                   loop
                   playsInline
                   preload="none"
-                  onClick={handleTogglePlayback}
+                  onClick={handleVideoSurfaceClick}
                   aria-label="Invoice Next interactive product walkthrough video"
                   onLoadedMetadata={event => {
                     const dur = event.currentTarget.duration;

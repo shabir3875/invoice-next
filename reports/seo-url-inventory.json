@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T16:36:43.413Z",
+  "generatedAt": "2026-12-18T17:12:59.827Z",
   "summary": {
     "totalPublicPages": 35,
     "indexablePages": 35,
@@ -21,7 +21,7 @@
       "h1Count": 1,
       "canonical": "https://invonxt.com/",
       "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
-      "wordCount": 966,
+      "wordCount": 963,
       "missingAltCount": 0,
       "issues": [],
       "brokenInternalLinks": [],
